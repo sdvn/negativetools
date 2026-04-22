@@ -1,0 +1,137 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "project": "Negative Tools",
+    "version": "1.5",
+    "theme": "dark-only",
+    "generated": "2026-04-14"
+  },
+  "color": {
+    "surface": {
+      "canvas":       { "value": "#111111", "comment": "Preview/canvas area — deepest layer" },
+      "strip":        { "value": "#141414", "comment": "Thumb strip panel" },
+      "input":        { "value": "#161616", "comment": "Input fields, channel drop zones" },
+      "app":          { "value": "#1a1a1a", "comment": "Main app background" },
+      "divider":      { "value": "#1c1c1c", "comment": "Thumb item dividers" },
+      "sidebar":      { "value": "#1e1e1e", "comment": "Sidebar panel background" },
+      "modal":        { "value": "#222222", "comment": "Modal dialogs" },
+      "thumb-active": { "value": "#252525", "comment": "Active thumbnail in strip" },
+      "raised":       { "value": "#2a2a2a", "comment": "Raised buttons, secondary controls" },
+      "border":       { "value": "#333333", "comment": "All borders and separators" },
+      "hover":        { "value": "#363636", "comment": "Button hover state" },
+      "pressed":      { "value": "#404040", "comment": "Active/pressed picker buttons" },
+      "scroll":       { "value": "#444444", "comment": "Modal scrollbar thumb" }
+    },
+    "text": {
+      "faint":      { "value": "#3a3a3a", "comment": "Index numbers — near-invisible" },
+      "ghost":      { "value": "#555555", "comment": "Thumbnail names, inactive metadata" },
+      "sub":        { "value": "#777777", "comment": "Subdued labels, section titles, placeholders" },
+      "muted":      { "value": "#888888", "comment": "Secondary muted text, active thumb names" },
+      "secondary":  { "value": "#bbbbbb", "comment": "Changelog body text" },
+      "hover-sub":  { "value": "#cccccc", "comment": "Hover state for sub-colored interactive text" },
+      "primary":    { "value": "#e0e0e0", "comment": "Primary readable text" },
+      "on-dark":    { "value": "#ffffff", "comment": "Text on colored surfaces (channel labels)" }
+    },
+    "accent": {
+      "default":  { "value": "#e8c97a", "comment": "Warm amber — active states, focus rings, slider thumbs" },
+      "on-accent":{ "value": "#1a1a1a", "comment": "Text color on accent-background buttons" }
+    },
+    "channel": {
+      "red":   { "value": "#c0392b", "comment": "R channel label background" },
+      "green": { "value": "#27ae60", "comment": "G channel label background" },
+      "blue":  { "value": "#2980b9", "comment": "B channel label background" }
+    },
+    "semantic": {
+      "danger":    { "value": "#c0392b",          "comment": "Destructive actions (same as channel red)" },
+      "overlay":   { "value": "rgba(0,0,0,0.45)", "comment": "Loading overlay background" },
+      "backdrop":  { "value": "rgba(0,0,0,0.60)", "comment": "Modal backdrop" },
+      "tooltip-bg":{ "value": "rgba(0,0,0,0.40)", "comment": "Floating label backgrounds (zoom, nav)" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "ui": { "value": "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", "comment": "System UI stack" }
+    },
+    "fontSize": {
+      "xs":   { "value": "9px",  "comment": "Thumbnail metadata, index numbers" },
+      "sm":   { "value": "10px", "comment": "Section titles, labels, picker buttons, status" },
+      "base": { "value": "11px", "comment": "Most UI text — channel names, slider values, tabs" },
+      "md":   { "value": "12px", "comment": "Body text, action buttons, checkboxes" },
+      "lg":   { "value": "13px", "comment": "App title, modal headings" },
+      "icon": { "value": "15px", "comment": "Rotation button icons" },
+      "close":{ "value": "16px", "comment": "Modal close button" },
+      "nav":  { "value": "18px", "comment": "Preview navigation arrows" }
+    },
+    "fontWeight": {
+      "regular": { "value": "400" },
+      "semibold": { "value": "600" },
+      "bold":     { "value": "700" }
+    },
+    "letterSpacing": {
+      "tight":  { "value": "0.01em", "comment": "App title" },
+      "normal": { "value": "0.02em", "comment": "Tab labels" },
+      "wide":   { "value": "0.06em", "comment": "Thumb strip header" },
+      "wider":  { "value": "0.08em", "comment": "Section titles" }
+    },
+    "lineHeight": {
+      "tight":  { "value": "1" },
+      "relaxed":{ "value": "1.5" },
+      "loose":  { "value": "1.6", "comment": "Placeholder text" }
+    }
+  },
+  "spacing": {
+    "1":  { "value": "4px",  "comment": "Minimal gap — thumb margins" },
+    "2":  { "value": "5px",  "comment": "Batch button gap" },
+    "3":  { "value": "6px",  "comment": "Row/slider gaps" },
+    "4":  { "value": "7px",  "comment": "Channel drop internal gap" },
+    "5":  { "value": "8px",  "comment": "Standard gap, section title margin-bottom" },
+    "6":  { "value": "10px", "comment": "Section padding (vertical)" },
+    "7":  { "value": "12px", "comment": "Actions section gap, loading spinner gap" },
+    "8":  { "value": "14px", "comment": "Section padding (horizontal), sidebar header" },
+    "9":  { "value": "16px", "comment": "Modal body padding (horizontal)" },
+    "10": { "value": "18px", "comment": "Changelog item margin" },
+    "11": { "value": "40px", "comment": "Placeholder text padding" }
+  },
+  "borderRadius": {
+    "sm":   { "value": "2px",  "comment": "Thumbnails, scrollbar thumbs" },
+    "md":   { "value": "3px",  "comment": "Default — buttons, inputs, sections" },
+    "lg":   { "value": "6px",  "comment": "Modals" },
+    "pill": { "value": "20px", "comment": "Preview navigation bar" },
+    "full": { "value": "50%",  "comment": "Circle buttons (thumb remove)" }
+  },
+  "shadow": {
+    "modal": { "value": "0 8px 32px rgba(0,0,0,0.50)", "comment": "Modal elevation" }
+  },
+  "border": {
+    "width":   { "value": "1px" },
+    "style":   { "value": "solid" },
+    "default": { "value": "1px solid #333333" }
+  },
+  "dimension": {
+    "sidebar-width":      { "value": "272px", "comment": "Main sidebar panel" },
+    "thumb-strip-width":  { "value": "110px", "comment": "Batch thumbnail strip" },
+    "ch-label-width":     { "value": "26px",  "comment": "R/G/B channel label badge" },
+    "ch-thumb-size":      { "value": "24px",  "comment": "Channel file thumbnail" },
+    "ch-drop-height":     { "value": "34px",  "comment": "Channel drop zone min-height" },
+    "rot-btn-width":      { "value": "34px",  "comment": "Rotation button" },
+    "rot-btn-height":     { "value": "30px",  "comment": "Rotation button" },
+    "thumb-remove-size":  { "value": "16px",  "comment": "Thumb remove circle button" },
+    "spinner-size":       { "value": "26px",  "comment": "Loading spinner" },
+    "slider-track-height":{ "value": "3px",   "comment": "Range slider track" },
+    "modal-width":        { "value": "400px", "comment": "Modal dialog width" },
+    "modal-max-height":   { "value": "70vh",  "comment": "Modal maximum height" },
+    "sidebar-scrollbar":  { "value": "4px",   "comment": "Sidebar scrollbar width" },
+    "strip-scrollbar":    { "value": "3px",   "comment": "Thumb strip scrollbar width" }
+  },
+  "transition": {
+    "fast":    { "value": "0.10s ease", "comment": "Thumb hover, remove button" },
+    "normal":  { "value": "0.12s ease", "comment": "Most interactive elements" },
+    "opacity": { "value": "0.15s ease", "comment": "Button opacity changes" },
+    "primary": { "value": "0.20s ease", "comment": "Primary button opacity" },
+    "spinner": { "value": "0.70s linear infinite", "comment": "Loading spinner rotation" }
+  },
+  "zIndex": {
+    "overlay": { "value": 10,  "comment": "Loading overlay" },
+    "modal":   { "value": 100, "comment": "Modal backdrop + dialog" }
+  }
+}

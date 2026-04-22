@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Negative Tools</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #1a1a1a;
+    --sidebar: #1e1e1e;
+    --border: #333;
+    --accent: #e8c97a;
+    --text: #e0e0e0;
+    --sub: #777;
+    --r: #c0392b; --g: #27ae60; --b: #2980b9;
+    --sidebar-w: 272px;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px; display: flex; flex-direction: row;
+  }
+
+  /* ── Sidebar ───────────────────────────────────────────────── */
+  #sidebar {
+    width: var(--sidebar-w); min-width: var(--sidebar-w);
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden;
+  }
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 14px 14px 12px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+  }
+  .sidebar-header-text { flex: 1; }
+  .sidebar-header h1 { font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+  .sidebar-header span { font-size: 11px; color: var(--sub); }
+
+  .changelog-btn {
+    background: none; border: 1px solid var(--border); color: var(--sub);
+    font-size: 10px; padding: 3px 7px; border-radius: 3px; cursor: pointer;
+    flex-shrink: 0; transition: color .12s, border-color .12s;
+  }
+  .changelog-btn:hover { color: var(--text); border-color: #555; }
+
+  /* ── Tab panes / bar ───────────────────────────────────────── */
+  #tab-rgb, #tab-single { flex-shrink: 0; }
+
+  .tab-bar {
+    display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .tab-btn {
+    flex: 1; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--sub); font-size: 11px; font-weight: 600; padding: 8px 0;
+    cursor: pointer; transition: color .12s; letter-spacing: .02em; margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Section ───────────────────────────────────────────────── */
+  .section { border-bottom: 1px solid var(--border); padding: 10px 14px; flex-shrink: 0; }
+  .section-title {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--sub); margin-bottom: 8px;
+  }
+
+  /* ── Channel rows ──────────────────────────────────────────── */
+  .channel-row {
+    display: flex; align-items: stretch; border-radius: 3px;
+    overflow: hidden; margin-bottom: 4px; border: 1px solid var(--border);
+  }
+  .channel-row:last-child { margin-bottom: 0; }
+  .ch-label {
+    width: 26px; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 11px; color: #fff; flex-shrink: 0;
+  }
+  .ch-drop {
+    flex: 1; padding: 0 8px; background: #161616; color: var(--sub);
+    border: none; cursor: pointer; display: flex; align-items: center;
+    gap: 7px; min-height: 34px; transition: background .12s;
+    position: relative; overflow: hidden;
+  }
+  .ch-drop:hover { background: #1e1e1e; }
+  .ch-drop.has-file { color: var(--text); }
+  .ch-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .ch-name { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+  .ch-thumb { width: 24px; height: 24px; object-fit: cover; border-radius: 2px; border: 1px solid #444; display: none; flex-shrink: 0; }
+  .ch-drop.has-file .ch-thumb { display: block; }
+  .ch-clear { background: none; border: none; color: var(--sub); padding: 0 8px; cursor: pointer; font-size: 11px; display: none; flex-shrink: 0; }
+  .ch-clear:hover { color: #ccc; }
+  .has-file ~ .ch-clear { display: flex; align-items: center; }
+
+  /* ── Batch controls (Single tab) ───────────────────────────── */
+  .batch-open-row { display: flex; gap: 5px; margin-bottom: 8px; }
+  .batch-open-btn {
+    flex: 1; position: relative; overflow: hidden; background: #2a2a2a;
+    border: 1px solid var(--border); color: var(--text); font-size: 10px;
+    padding: 6px 4px; border-radius: 3px; cursor: pointer; text-align: center;
+    transition: background .12s; user-select: none;
+  }
+  .batch-open-btn:hover { background: #333; }
+  .batch-open-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .batch-status { font-size: 10px; color: var(--sub); min-height: 14px; }
+
+  /* ── Row / picker / invert ─────────────────────────────────── */
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  .checkbox-label { display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; font-size: 12px; }
+  .checkbox-label input { accent-color: var(--accent); }
+  .label-xs { font-size: 10px; color: var(--sub); }
+  .picker-btn {
+    background: #2a2a2a; border: 1px solid var(--border); color: var(--text);
+    font-size: 10px; padding: 3px 7px; border-radius: 3px; cursor: pointer; transition: background .12s;
+  }
+  .picker-btn:hover { background: #363636; }
+  .picker-btn.active { background: #404040; border-color: var(--accent); color: var(--accent); }
+  .reset-link {
+    background: none; border: none; color: var(--sub); font-size: 10px;
+    cursor: pointer; padding: 2px 0; transition: color .12s;
+  }
+  .reset-link:hover { color: var(--text); }
+  .picker-hint { font-size: 10px; color: var(--accent); font-style: italic; width: 100%; margin-top: 2px; }
+
+  .apply-all-btn {
+    width: 100%; background: none; border: 1px solid var(--border); color: var(--sub);
+    font-size: 10px; padding: 5px 0; border-radius: 3px; cursor: pointer; margin-top: 8px;
+    transition: background .12s, color .12s;
+  }
+  .apply-all-btn:hover { background: #2a2a2a; color: var(--text); }
+
+  /* ── Sliders ───────────────────────────────────────────────── */
+  .slider-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-row label { width: 38px; text-align: right; font-size: 10px; color: var(--sub); flex-shrink: 0; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); height: 3px; cursor: pointer; }
+  .slider-val {
+    width: 40px; font-size: 11px; color: var(--text); text-align: right; flex-shrink: 0;
+    font-variant-numeric: tabular-nums; background: #161616; border: 1px solid transparent;
+    border-radius: 3px; padding: 1px 3px; outline: none; -moz-appearance: textfield;
+  }
+  .slider-val::-webkit-outer-spin-button, .slider-val::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .slider-val:hover { border-color: var(--border); }
+  .slider-val:focus { border-color: var(--accent); }
+  .slider-row .reset-icon {
+    background: none; border: none; color: var(--sub); cursor: pointer;
+    font-size: 11px; padding: 0 2px; line-height: 1; flex-shrink: 0;
+  }
+  .slider-row .reset-icon:hover { color: var(--text); }
+
+  /* ── Rotation ──────────────────────────────────────────────── */
+  .rot-wrap { display: flex; align-items: center; gap: 8px; }
+  .rot-btn {
+    background: #2a2a2a; border: 1px solid var(--border); color: var(--text);
+    font-size: 15px; width: 34px; height: 30px; border-radius: 3px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: background .12s;
+  }
+  .rot-btn:hover { background: #363636; }
+  .rot-deg { font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+  /* ── Actions ───────────────────────────────────────────────── */
+  .actions-section { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+  .btn-primary {
+    width: 100%; background: var(--accent); color: #1a1a1a; border: none;
+    padding: 9px 0; font-size: 12px; font-weight: 700; border-radius: 3px; cursor: pointer;
+    opacity: .4; pointer-events: none; transition: opacity .2s, filter .15s; letter-spacing: .01em;
+  }
+  .btn-primary.enabled { opacity: 1; pointer-events: auto; }
+  .btn-primary.enabled:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    width: 100%; background: transparent; color: var(--text); border: 1px solid var(--border);
+    padding: 7px 0; font-size: 12px; border-radius: 3px; cursor: pointer;
+    opacity: .4; pointer-events: none; transition: background .12s;
+  }
+  .btn-secondary.enabled { opacity: 1; pointer-events: auto; }
+  .btn-secondary.enabled:hover { background: #2a2a2a; }
+  .status { font-size: 10px; color: var(--sub); text-align: center; min-height: 14px; }
+
+  .btn-export-zip {
+    width: 100%; background: transparent; color: var(--sub); border: 1px solid var(--border);
+    padding: 7px 0; font-size: 11px; border-radius: 3px; cursor: not-allowed;
+    opacity: .35; transition: background .12s, color .12s, opacity .15s;
+  }
+  .btn-export-zip.enabled {
+    color: var(--text); opacity: 1; cursor: pointer; pointer-events: auto;
+  }
+  .btn-export-zip.enabled:hover { background: #2a2a2a; }
+
+  /* ── Thumb strip ────────────────────────────────────────────── */
+  #thumb-strip {
+    width: 110px; min-width: 110px; background: #141414;
+    border-right: 1px solid var(--border); display: none;
+    flex-direction: column; overflow-y: auto; overflow-x: hidden;
+  }
+  #thumb-strip.visible { display: flex; }
+  #thumb-strip::-webkit-scrollbar { width: 3px; }
+  #thumb-strip::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+  .thumb-strip-header {
+    padding: 7px 8px; font-size: 10px; color: var(--sub); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .thumb-item {
+    padding: 6px 6px 5px; cursor: pointer; border-bottom: 1px solid #1c1c1c;
+    transition: background .1s; flex-shrink: 0; position: relative;
+  }
+  .thumb-item:hover { background: #1e1e1e; }
+  .thumb-item.active { background: #252525; box-shadow: inset 2px 0 0 var(--accent); }
+  .thumb-item img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 2px; display: block; background: #222; }
+  .thumb-item-name { font-size: 9px; color: #555; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb-item.active .thumb-item-name { color: #888; }
+  .thumb-item-idx { font-size: 9px; color: #3a3a3a; float: right; }
+  .thumb-remove {
+    position: absolute; top: 4px; right: 4px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: rgba(0,0,0,.7); border: none; color: #888;
+    font-size: 9px; line-height: 16px; text-align: center;
+    cursor: pointer; display: none; padding: 0;
+    transition: background .1s, color .1s;
+  }
+  .thumb-item:hover .thumb-remove { display: block; }
+  .thumb-remove:hover { background: #c0392b; color: #fff; }
+
+  /* ── Loading overlay ────────────────────────────────────────── */
+  #loading-overlay {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    background: rgba(0,0,0,.45); z-index: 10; pointer-events: none;
+  }
+  #loading-overlay.visible { display: flex; }
+  .loading-spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #333; border-top-color: var(--accent);
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-label { font-size: 11px; color: var(--sub); }
+
+  /* ── Preview nav ────────────────────────────────────────────── */
+  #preview-wrap { flex: 1; background: #111; position: relative; overflow: hidden; }
+  #preview { display: block; width: 100%; height: 100%; cursor: default; }
+  .placeholder-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--sub); font-size: 12px; pointer-events: none; text-align: center;
+    padding: 40px; line-height: 1.6;
+  }
+  #zoom-label {
+    position: absolute; bottom: 118px; right: 12px; font-size: 11px; color: var(--sub);
+    pointer-events: none; display: none; background: rgba(0,0,0,.4); padding: 3px 7px; border-radius: 3px;
+  }
+  #histogram-overlay {
+    position: absolute; bottom: 10px; right: 12px;
+    width: 200px; height: 100px;
+    pointer-events: none; display: none; border-radius: 4px; z-index: 2;
+  }
+  .preview-nav {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 8px;
+    background: rgba(0,0,0,.55); padding: 5px 12px; border-radius: 20px;
+  }
+  .preview-nav.visible { display: flex; }
+  .nav-btn {
+    background: none; border: none; color: var(--text); font-size: 18px;
+    cursor: pointer; padding: 0 2px; line-height: 1; opacity: .7; transition: opacity .1s;
+  }
+  .nav-btn:hover { opacity: 1; }
+  .nav-btn:disabled { opacity: .2; cursor: default; }
+  .nav-label { font-size: 11px; color: var(--sub); min-width: 50px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* ── Modals ─────────────────────────────────────────────────── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #222; border: 1px solid var(--border); border-radius: 6px;
+    width: 400px; max-height: 70vh; display: flex; flex-direction: column;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  }
+  .modal-header { display: flex; align-items: center; padding: 14px 16px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .modal-header h2 { font-size: 13px; font-weight: 700; flex: 1; }
+  .modal-close { background: none; border: none; color: var(--sub); font-size: 16px; cursor: pointer; line-height: 1; padding: 0 2px; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { overflow-y: auto; padding: 14px 16px; flex: 1; }
+  .modal-body::-webkit-scrollbar { width: 4px; }
+  .modal-body::-webkit-scrollbar-thumb { background: #444; border-radius: 2px; }
+
+  /* Save modal */
+  .save-field { margin-bottom: 14px; }
+  .save-field:last-child { margin-bottom: 0; }
+  .save-field > label { display: block; font-size: 10px; color: var(--sub); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin-bottom: 6px; }
+  .save-filename-input { width: 100%; background: #161616; border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 11px; padding: 6px 8px; outline: none; font-family: inherit; }
+  .save-filename-input:focus { border-color: var(--accent); }
+  .fmt-btns { display: flex; gap: 6px; }
+  .fmt-btn { flex: 1; background: #2a2a2a; border: 1px solid var(--border); color: var(--sub); font-size: 11px; font-weight: 600; padding: 6px 0; border-radius: 3px; cursor: pointer; transition: background .12s, color .12s; }
+  .fmt-btn:hover { color: var(--text); }
+  .fmt-btn.active { background: #333; border-color: var(--accent); color: var(--accent); }
+  .quality-row { display: flex; align-items: center; gap: 8px; }
+  .quality-row input[type=range] { flex: 1; accent-color: var(--accent); height: 3px; cursor: pointer; }
+  .quality-val { width: 28px; font-size: 11px; color: var(--text); text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+  /* Changelog modal */
+  .cl-version { margin-bottom: 18px; }
+  .cl-version:last-child { margin-bottom: 0; }
+  .cl-version-tag { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .cl-version-tag span { font-size: 10px; font-weight: 400; color: var(--sub); margin-left: 6px; }
+  .cl-version ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .cl-version li { font-size: 11px; color: #bbb; padding-left: 12px; position: relative; line-height: 1.5; }
+  .cl-version li::before { content: '–'; position: absolute; left: 0; color: var(--sub); }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ────────────────────────────────────────────────────────────── -->
+<aside id="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-header-text">
+      <h1>Negative Tools</h1>
+      <span>v1.6</span>
+    </div>
+    <button class="changelog-btn" id="changelog-btn">Changelog</button>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="rgb">RGB Combine</button>
+    <button class="tab-btn" data-tab="single">Single</button>
+  </div>
+
+  <!-- ── RGB tab ───────────────────────────────────────────────── -->
+  <div id="tab-rgb">
+    <div class="section">
+      <div class="section-title">Channels</div>
+      <div class="channel-row">
+        <div class="ch-label" style="background:var(--r)">R</div>
+        <div class="ch-drop" id="drop-R">
+          <input type="file" accept="image/*" data-ch="R" />
+          <img class="ch-thumb" id="thumb-R" /><span class="ch-name">Choose file…</span>
+        </div>
+        <button class="ch-clear" data-ch="R" aria-label="Clear R channel">✕</button>
+      </div>
+      <div class="channel-row">
+        <div class="ch-label" style="background:var(--g)">G</div>
+        <div class="ch-drop" id="drop-G">
+          <input type="file" accept="image/*" data-ch="G" />
+          <img class="ch-thumb" id="thumb-G" /><span class="ch-name">Choose file…</span>
+        </div>
+        <button class="ch-clear" data-ch="G" aria-label="Clear G channel">✕</button>
+      </div>
+      <div class="channel-row">
+        <div class="ch-label" style="background:var(--b)">B</div>
+        <div class="ch-drop" id="drop-B">
+          <input type="file" accept="image/*" data-ch="B" />
+          <img class="ch-thumb" id="thumb-B" /><span class="ch-name">Choose file…</span>
+        </div>
+        <button class="ch-clear" data-ch="B" aria-label="Clear B channel">✕</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Color</div>
+      <div class="row">
+        <label class="checkbox-label"><input type="checkbox" id="invert-cb" checked /> Invert negative</label>
+      </div>
+      <div class="row">
+        <span class="label-xs">Pick:</span>
+        <button class="picker-btn" data-tab="rgb" data-mode="black">⬛ Black</button>
+        <button class="picker-btn" data-tab="rgb" data-mode="gray">▪ Gray</button>
+        <button class="picker-btn" data-tab="rgb" data-mode="white">⬜ White</button>
+        <button class="reset-link" id="rgb-reset-color-btn">reset</button>
+      </div>
+      <div class="picker-hint" id="rgb-picker-hint"></div>
+    </div>
+  </div>
+
+  <!-- ── Single tab ───────────────────────────────────────────── -->
+  <div id="tab-single" style="display:none">
+    <div class="section">
+      <div class="section-title">Images</div>
+      <div class="batch-open-row">
+        <label class="batch-open-btn">
+          <input type="file" id="folder-input" webkitdirectory multiple />
+          📁 Folder
+        </label>
+        <label class="batch-open-btn">
+          <input type="file" id="file-single" accept="image/*" multiple />
+          + Files
+        </label>
+      </div>
+      <div class="batch-status" id="batch-status"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Color</div>
+      <div class="row">
+        <label class="checkbox-label"><input type="checkbox" id="s-invert-cb" checked /> Invert negative</label>
+      </div>
+      <div class="row">
+        <span class="label-xs">Pick:</span>
+        <button class="picker-btn" data-tab="single" data-mode="black">⬛ Black</button>
+        <button class="picker-btn" data-tab="single" data-mode="gray">▪ Gray</button>
+        <button class="picker-btn" data-tab="single" data-mode="white">⬜ White</button>
+        <button class="reset-link" id="single-reset-color-btn">reset</button>
+      </div>
+      <div class="picker-hint" id="single-picker-hint"></div>
+      <button class="apply-all-btn" id="apply-all-btn">Apply settings to all images</button>
+    </div>
+  </div>
+
+  <!-- ── Shared: Levels ───────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">Levels</div>
+    <div class="slider-row">
+      <label>Black</label>
+      <input type="range" id="sl-black" min="0" max="254" step="0.5" value="0" />
+      <input type="number" class="slider-val" id="val-black" value="0" min="0" max="254" step="1" />
+      <button class="reset-icon" aria-label="Reset black point" onclick="resetSlider('sl-black','val-black',0,'int')">↺</button>
+    </div>
+    <div class="slider-row">
+      <label>White</label>
+      <input type="range" id="sl-white" min="1" max="255" step="0.5" value="255" />
+      <input type="number" class="slider-val" id="val-white" value="255" min="1" max="255" step="1" />
+      <button class="reset-icon" aria-label="Reset white point" onclick="resetSlider('sl-white','val-white',255,'int')">↺</button>
+    </div>
+    <div class="slider-row">
+      <label>Gamma</label>
+      <input type="range" id="sl-gamma" min="0.10" max="4.0" step="0.01" value="1.0" />
+      <input type="number" class="slider-val" id="val-gamma" value="1.00" min="0.10" max="4.0" step="0.01" />
+      <button class="reset-icon" aria-label="Reset gamma" onclick="resetSlider('sl-gamma','val-gamma',1.0,'float')">↺</button>
+    </div>
+  </div>
+
+  <!-- ── Shared: Rotation ─────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">Rotation</div>
+    <div class="rot-wrap">
+      <button class="rot-btn" id="rot-ccw" aria-label="Rotate 90° counter-clockwise">↺</button>
+      <button class="rot-btn" id="rot-cw" aria-label="Rotate 90° clockwise">↻</button>
+      <span class="rot-deg" id="rot-deg">0°</span>
+    </div>
+  </div>
+
+  <!-- ── Actions ──────────────────────────────────────────────── -->
+  <div class="actions-section">
+    <button class="btn-primary" id="gen-btn">Convert</button>
+    <button class="btn-secondary" id="save-btn">Export</button>
+    <div class="status" id="status"></div>
+  </div>
+
+</aside>
+
+<!-- ── Thumbnail strip ───────────────────────────────────────────────────── -->
+<div id="thumb-strip">
+  <div class="thumb-strip-header" id="thumb-header">0 images</div>
+  <div id="thumb-list"></div>
+</div>
+
+<!-- ── Preview ───────────────────────────────────────────────────────────── -->
+<div id="preview-wrap">
+  <canvas id="preview"></canvas>
+  <div class="placeholder-text" id="placeholder">Load image(s), then click Convert.</div>
+  <span id="zoom-label"></span>
+  <canvas id="histogram-overlay" width="200" height="100"></canvas>
+  <div id="loading-overlay">
+    <div class="loading-spinner"></div>
+    <span class="loading-label" id="loading-label">Processing…</span>
+  </div>
+  <div class="preview-nav" id="preview-nav">
+    <button class="nav-btn" id="nav-prev" aria-label="Previous image">‹</button>
+    <span class="nav-label" id="nav-label">1 / 1</span>
+    <button class="nav-btn" id="nav-next" aria-label="Next image">›</button>
+  </div>
+</div>
+
+<!-- ── Save modal ────────────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="save-modal">
+  <div class="modal" style="width:340px">
+    <div class="modal-header">
+      <h2 id="save-modal-title">Save Image</h2>
+      <button class="modal-close" id="save-modal-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="save-field" id="filename-field">
+        <label id="filename-label">Filename</label>
+        <input type="text" class="save-filename-input" id="save-filename" />
+      </div>
+      <div class="save-field">
+        <label>Format</label>
+        <div class="fmt-btns">
+          <button class="fmt-btn active" data-fmt="jpg">JPG</button>
+          <button class="fmt-btn" data-fmt="png">PNG</button>
+          <button class="fmt-btn" data-fmt="tiff">TIFF</button>
+        </div>
+      </div>
+      <div class="save-field" id="quality-field">
+        <label>Quality</label>
+        <div class="quality-row">
+          <input type="range" id="save-quality" min="1" max="100" value="90" />
+          <span class="quality-val" id="save-quality-val">90</span>
+        </div>
+      </div>
+      <div class="save-field" style="display:flex;flex-direction:column;gap:8px;margin-bottom:0">
+        <button class="btn-primary enabled" id="save-do-btn">Export Current</button>
+        <button class="btn-export-zip" id="export-zip-btn">Export All as ZIP</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Changelog modal ───────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="changelog-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Changelog</h2>
+      <button class="modal-close" id="changelog-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.6 <span>2026-04-15</span></div>
+        <ul>
+          <li>Histogram RGB — ô nhỏ góc phải preview hiển thị phân bố tông màu theo thời gian thực</li>
+          <li>Tab Single: export dùng full resolution thay vì proxy</li>
+          <li>Sửa lỗi thiếu tên file trong thumbnail strip khi batch mode</li>
+          <li>Cải thiện accessibility: aria-label cho các nút clear, rotate, reset slider, nav, thumbnail</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.5 <span>2026-03-29</span></div>
+        <ul>
+          <li>Tab RGB: dùng proxy (max 1600px) để preview nhanh, export mới xử lý full-res</li>
+          <li>Hiển thị loading spinner khi combine và khi export full-res ở tab RGB</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.4 <span>2026-03-29</span></div>
+        <ul>
+          <li>Tab Single: chọn cả folder hoặc nhiều file cùng lúc</li>
+          <li>Thumbnail strip — danh sách ảnh dạng cột, ấn để xem và chỉnh từng ảnh</li>
+          <li>Mỗi ảnh lưu settings riêng (invert, levels, color correction)</li>
+          <li>Preview dùng proxy downsampled (max 1600px) — nhanh hơn nhiều</li>
+          <li>Export batch dùng full-res từng ảnh theo thứ tự</li>
+          <li>"Apply to All" — sao chép settings ảnh hiện tại sang toàn bộ</li>
+          <li>Nav ‹ › và phím ←/→ để chuyển ảnh nhanh</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.3 <span>2026-03-29</span></div>
+        <ul>
+          <li>Nút Save mở modal chọn định dạng: JPG (có chỉnh quality), PNG, TIFF</li>
+          <li>Tên file mặc định tự động theo ngày giờ export, có thể chỉnh sửa</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.2 <span>2026-03-29</span></div>
+        <ul>
+          <li>Đổi tên thành Negative Tools</li>
+          <li>Thêm tab Single — convert ảnh âm bản chụp ánh sáng trắng</li>
+          <li>Tab Single hỗ trợ color picker Black/Gray/White per-channel</li>
+          <li>Fix layout collapse trên Chrome/Brave</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.1 <span>2026-03-29</span></div>
+        <ul>
+          <li>Hỗ trợ file TIFF trên Chrome/Brave (UTIF.js)</li>
+          <li>Levels: input số nhập trực tiếp, Enter để áp dụng</li>
+          <li>Đổi nút "Generate Positive" thành "Convert"</li>
+        </ul>
+      </div>
+
+      <div class="cl-version">
+        <div class="cl-version-tag">v1.0 <span>2026-01-18</span></div>
+        <ul>
+          <li>Ra mắt — combine 3 kênh R/G/B từ ảnh film âm bản</li>
+          <li>Invert, levels per-channel và global, color picker, rotation, zoom/pan, export PNG</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/utif2@4.1.0/UTIF.js" integrity="sha384-3OkDLvanKP4HEK1kZmzFAw1sP4497oBXn/T0TdPKCWFbsKvPh5VZ1vQciyrv/EXb" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let activeTab = 'rgb';
+
+// RGB tab
+const images = { R: null, G: null, B: null };
+const chLevels = {
+  R: { black: 0, white: 255, gamma: 1.0 },
+  G: { black: 0, white: 255, gamma: 1.0 },
+  B: { black: 0, white: 255, gamma: 1.0 },
+};
+const rgbGlobalLevels = { black: 0, white: 255, gamma: 1.0 };
+let rgbRotation = 0;
+
+// Single tab — batch
+const imageList = [];  // { file, proxy, thumbUrl, settings }
+let activeIdx = -1;
+let singleImg = null;  // current proxy { rgba, width, height }
+const singleChLevels = {
+  R: { black: 0, white: 255, gamma: 1.0 },
+  G: { black: 0, white: 255, gamma: 1.0 },
+  B: { black: 0, white: 255, gamma: 1.0 },
+};
+
+// Shared
+let resultImageData = null;
+let rotation = 0;
+let pickerMode = null;
+let zoom = 1.0, panX = 0, panY = 0;
+let fitScale = 1.0, dispScale = 1.0, dispOx = 0, dispOy = 0;
+let dragStart = null;
+let debounceTimer = null;
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const canvas   = document.getElementById('preview');
+const ctx      = canvas.getContext('2d');
+const placeholder = document.getElementById('placeholder');
+const zoomLabel   = document.getElementById('zoom-label');
+const histCanvas  = document.getElementById('histogram-overlay');
+const histCtx     = histCanvas.getContext('2d');
+const genBtn   = document.getElementById('gen-btn');
+const saveBtn  = document.getElementById('save-btn');
+const statusEl = document.getElementById('status');
+const rotDeg   = document.getElementById('rot-deg');
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function defaultSettings() {
+  return {
+    invert: true,
+    chLevels: {
+      R: { black: 0, white: 255, gamma: 1.0 },
+      G: { black: 0, white: 255, gamma: 1.0 },
+      B: { black: 0, white: 255, gamma: 1.0 },
+    },
+    globalLevels: { black: 0, white: 255, gamma: 1.0 },
+    rotation: 0,
+  };
+}
+
+function setSliderVal(id, valId, v, fmt) {
+  document.getElementById(id).value = v;
+  document.getElementById(valId).value = fmt === 'float' ? parseFloat(v).toFixed(2) : Math.round(v);
+}
+
+function readGlobalLevels() {
+  return {
+    black: parseFloat(document.getElementById('sl-black').value),
+    white: parseFloat(document.getElementById('sl-white').value),
+    gamma: parseFloat(document.getElementById('sl-gamma').value),
+  };
+}
+
+function applyGlobalLevelsToSliders(gl) {
+  setSliderVal('sl-black', 'val-black', gl.black, 'int');
+  setSliderVal('sl-white', 'val-white', gl.white, 'int');
+  setSliderVal('sl-gamma', 'val-gamma', gl.gamma, 'float');
+}
+
+// Read all current single-tab settings from UI
+function readSingleSettings() {
+  return {
+    invert: document.getElementById('s-invert-cb').checked,
+    chLevels: {
+      R: { ...singleChLevels.R },
+      G: { ...singleChLevels.G },
+      B: { ...singleChLevels.B },
+    },
+    globalLevels: readGlobalLevels(),
+    rotation,
+  };
+}
+
+// Apply saved settings to single-tab UI
+function applySingleSettings(s) {
+  document.getElementById('s-invert-cb').checked = s.invert;
+  for (const ch of 'RGB') Object.assign(singleChLevels[ch], s.chLevels[ch]);
+  applyGlobalLevelsToSliders(s.globalLevels);
+  rotation = s.rotation ?? 0;
+  rotDeg.textContent = rotation + '°';
+}
+
+// ── Proxy / thumb creation ─────────────────────────────────────────────────
+function createProxy(rgba, srcW, srcH) {
+  const MAX = 1600;
+  const scale = Math.min(1, MAX / Math.max(srcW, srcH));
+  const src = document.createElement('canvas');
+  src.width = srcW; src.height = srcH;
+  src.getContext('2d').putImageData(
+    new ImageData(new Uint8ClampedArray(rgba.buffer || rgba), srcW, srcH), 0, 0);
+  if (scale === 1) {
+    return { rgba: new Uint8ClampedArray(rgba.buffer || rgba), width: srcW, height: srcH };
+  }
+  const pw = Math.round(srcW * scale), ph = Math.round(srcH * scale);
+  const dst = document.createElement('canvas');
+  dst.width = pw; dst.height = ph;
+  dst.getContext('2d').drawImage(src, 0, 0, pw, ph);
+  const raw = dst.getContext('2d').getImageData(0, 0, pw, ph);
+  return { rgba: raw.data, width: pw, height: ph };
+}
+
+function createThumbUrl(rgba, w, h) {
+  const tw = 98, th = Math.round(h * tw / w);
+  const src = document.createElement('canvas');
+  src.width = w; src.height = h;
+  src.getContext('2d').putImageData(
+    new ImageData(new Uint8ClampedArray(rgba.buffer || rgba), w, h), 0, 0);
+  const dst = document.createElement('canvas');
+  dst.width = tw; dst.height = th;
+  dst.getContext('2d').drawImage(src, 0, 0, tw, th);
+  return dst.toDataURL('image/jpeg', 0.6);
+}
+
+// ── Loading indicator ──────────────────────────────────────────────────────
+function showLoading(msg = 'Processing…') {
+  document.getElementById('loading-label').textContent = msg;
+  document.getElementById('loading-overlay').classList.add('visible');
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').classList.remove('visible');
+}
+const tick = () => new Promise(r => setTimeout(r, 20));
+
+// ── Image loading ──────────────────────────────────────────────────────────
+function readFileAsRGBA(file, onRGBA) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.tif') || name.endsWith('.tiff')) {
+    if (typeof UTIF === 'undefined') { statusEl.textContent = 'TIFF decoder not loaded'; return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const buf = e.target.result;
+        const ifds = UTIF.decode(buf);
+        UTIF.decodeImage(buf, ifds[0]);
+        onRGBA(UTIF.toRGBA8(ifds[0]), ifds[0].width, ifds[0].height);
+      } catch { statusEl.textContent = `Cannot read TIFF: ${file.name}`; }
+    };
+    reader.readAsArrayBuffer(file);
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    const raw = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    onRGBA(raw.data, raw.width, raw.height);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); statusEl.textContent = `Cannot load: ${file.name}`; };
+  img.src = url;
+}
+
+function toGrayscale(rgba, w, h) {
+  const gray = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < gray.length; i++) {
+    const p = i * 4;
+    gray[i] = Math.round(0.299 * rgba[p] + 0.587 * rgba[p+1] + 0.114 * rgba[p+2]);
+  }
+  return gray;
+}
+
+function makeThumbSmall(rgba, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer || rgba), w, h), 0, 0);
+  return c.toDataURL('image/jpeg', 0.5);
+}
+
+// ── Grayscale proxy creation ───────────────────────────────────────────────
+function createGrayscaleProxy(gray, srcW, srcH) {
+  const MAX = 1600;
+  const scale = Math.min(1, MAX / Math.max(srcW, srcH));
+  if (scale === 1) return { data: gray, width: srcW, height: srcH };
+  const rgba = new Uint8ClampedArray(srcW * srcH * 4);
+  for (let i = 0; i < gray.length; i++) {
+    rgba[i*4] = rgba[i*4+1] = rgba[i*4+2] = gray[i]; rgba[i*4+3] = 255;
+  }
+  const src = document.createElement('canvas');
+  src.width = srcW; src.height = srcH;
+  src.getContext('2d').putImageData(new ImageData(rgba, srcW, srcH), 0, 0);
+  const pw = Math.round(srcW * scale), ph = Math.round(srcH * scale);
+  const dst = document.createElement('canvas');
+  dst.width = pw; dst.height = ph;
+  dst.getContext('2d').drawImage(src, 0, 0, pw, ph);
+  const raw = dst.getContext('2d').getImageData(0, 0, pw, ph);
+  const proxyGray = new Uint8ClampedArray(pw * ph);
+  for (let i = 0; i < pw * ph; i++) proxyGray[i] = raw.data[i*4];
+  return { data: proxyGray, width: pw, height: ph };
+}
+
+// ── RGB channel loading ────────────────────────────────────────────────────
+function loadChannelImage(file, ch) {
+  readFileAsRGBA(file, (rgba, w, h) => {
+    const fullGray = toGrayscale(rgba, w, h);
+    const prx = createGrayscaleProxy(fullGray, w, h);
+    images[ch] = { data: fullGray, width: w, height: h, proxy: prx.data, pw: prx.width, ph: prx.height };
+    document.getElementById('thumb-' + ch).src = makeThumbSmall(rgba, w, h);
+    const drop = document.getElementById('drop-' + ch);
+    drop.classList.add('has-file');
+    drop.querySelector('.ch-name').textContent = file.name;
+    onChange();
+  });
+}
+
+['R','G','B'].forEach(ch => {
+  document.querySelector(`input[data-ch="${ch}"]`).addEventListener('change', e => {
+    if (e.target.files[0]) loadChannelImage(e.target.files[0], ch);
+  });
+  document.querySelector(`.ch-clear[data-ch="${ch}"]`).addEventListener('click', e => {
+    e.stopPropagation();
+    images[ch] = null;
+    const drop = document.getElementById('drop-' + ch);
+    drop.classList.remove('has-file');
+    drop.querySelector('.ch-name').textContent = 'Choose file…';
+    document.getElementById('thumb-' + ch).src = '';
+    document.querySelector(`input[data-ch="${ch}"]`).value = '';
+    onChange();
+  });
+  const drop = document.getElementById('drop-' + ch);
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.outline = '1px solid var(--accent)'; });
+  drop.addEventListener('dragleave', () => { drop.style.outline = ''; });
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.style.outline = '';
+    const file = e.dataTransfer.files[0];
+    if (file) loadChannelImage(file, ch);
+  });
+});
+
+// ── Single tab: batch loading ──────────────────────────────────────────────
+function loadFiles(fileList) {
+  const files = Array.from(fileList)
+    .filter(f => f.type.startsWith('image/') || /\.tiff?$/i.test(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!files.length) return;
+
+  imageList.length = 0;
+  activeIdx = -1;
+  singleImg = null;
+  resultImageData = null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  placeholder.style.display = '';
+  saveBtn.classList.remove('enabled');
+
+
+  const batchStatus = document.getElementById('batch-status');
+  let loaded = 0;
+
+  function loadNext(i) {
+    if (i >= files.length) {
+      batchStatus.textContent = `${imageList.length} image${imageList.length !== 1 ? 's' : ''} loaded`;
+      renderThumbStrip();
+    
+      selectImage(0);
+      return;
+    }
+    batchStatus.textContent = `Loading ${i + 1}/${files.length}…`;
+    readFileAsRGBA(files[i], (rgba, w, h) => {
+      imageList.push({
+        file: files[i],
+        proxy: createProxy(rgba, w, h),
+        thumbUrl: createThumbUrl(rgba, w, h),
+        settings: defaultSettings(),
+      });
+      loaded++;
+      renderThumbStrip();
+      loadNext(i + 1);
+    });
+  }
+  loadNext(0);
+}
+
+document.getElementById('folder-input').addEventListener('change', e => {
+  if (e.target.files.length) loadFiles(e.target.files);
+});
+document.getElementById('file-single').addEventListener('change', e => {
+  if (e.target.files.length) loadFiles(e.target.files);
+});
+
+// ── Thumbnail strip ────────────────────────────────────────────────────────
+function renderThumbStrip() {
+  const list = document.getElementById('thumb-list');
+  list.innerHTML = '';
+  imageList.forEach((entry, i) => {
+    const item = document.createElement('div');
+    item.className = 'thumb-item' + (i === activeIdx ? ' active' : '');
+    item.innerHTML =
+      `<span class="thumb-item-idx">${i + 1}</span>` +
+      `<img src="${entry.thumbUrl}" loading="lazy" alt="" />` +
+      `<button class="thumb-remove" aria-label="Remove image" title="Remove">✕</button>`;
+    const nameEl = document.createElement('div');
+    nameEl.className = 'thumb-item-name';
+    nameEl.textContent = entry.file.name;
+    item.appendChild(nameEl);
+    item.addEventListener('click', () => selectImage(i));
+    item.querySelector('.thumb-remove').addEventListener('click', e => {
+      e.stopPropagation();
+      removeImage(i);
+    });
+    list.appendChild(item);
+  });
+  const strip = document.getElementById('thumb-strip');
+  const show = activeTab === 'single' && imageList.length > 0;
+  strip.classList.toggle('visible', show);
+  document.getElementById('thumb-header').textContent = `${imageList.length} image${imageList.length !== 1 ? 's' : ''}`;
+}
+
+function removeImage(i) {
+  imageList.splice(i, 1);
+  if (imageList.length === 0) {
+    activeIdx = -1;
+    singleImg = null;
+    resultImageData = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    placeholder.style.display = '';
+    saveBtn.classList.remove('enabled');
+    statusEl.textContent = '';
+    document.getElementById('batch-status').textContent = '';
+  } else if (i < activeIdx) {
+    activeIdx--;
+    renderThumbStrip();
+  } else if (i === activeIdx) {
+    activeIdx = Math.min(activeIdx, imageList.length - 1);
+    singleImg = imageList[activeIdx].proxy;
+    applySingleSettings(imageList[activeIdx].settings);
+    renderThumbStrip();
+    generate();
+  } else {
+    renderThumbStrip();
+  }
+  document.getElementById('thumb-header').textContent = `${imageList.length} image${imageList.length !== 1 ? 's' : ''}`;
+  document.getElementById('batch-status').textContent = imageList.length ? `${imageList.length} image${imageList.length !== 1 ? 's' : ''} loaded` : '';
+  updateNav();
+
+  updateGenBtn();
+}
+
+function updateNav() {
+  const nav = document.getElementById('preview-nav');
+  const multi = activeTab === 'single' && imageList.length > 1;
+  nav.classList.toggle('visible', multi);
+  if (multi) {
+    document.getElementById('nav-prev').disabled = activeIdx === 0;
+    document.getElementById('nav-next').disabled = activeIdx === imageList.length - 1;
+    document.getElementById('nav-label').textContent = `${activeIdx + 1} / ${imageList.length}`;
+  }
+}
+
+
+// ── Select / switch image ──────────────────────────────────────────────────
+function selectImage(idx) {
+  if (!imageList.length) return;
+  // Save current image's settings
+  if (activeIdx >= 0 && activeIdx < imageList.length) {
+    imageList[activeIdx].settings = readSingleSettings();
+  }
+  activeIdx = idx;
+  singleImg = imageList[idx].proxy;
+  applySingleSettings(imageList[idx].settings);
+
+  // Update thumb strip highlight
+  document.querySelectorAll('.thumb-item').forEach((el, i) =>
+    el.classList.toggle('active', i === idx));
+  document.querySelector('.thumb-item.active')?.scrollIntoView({ block: 'nearest' });
+
+  updateNav();
+  updateGenBtn();
+  generate();
+}
+
+document.getElementById('nav-prev').addEventListener('click', () => {
+  if (activeIdx > 0) selectImage(activeIdx - 1);
+});
+document.getElementById('nav-next').addEventListener('click', () => {
+  if (activeIdx < imageList.length - 1) selectImage(activeIdx + 1);
+});
+
+document.getElementById('apply-all-btn').addEventListener('click', () => {
+  if (activeIdx < 0) return;
+  imageList[activeIdx].settings = readSingleSettings();
+  const base = imageList[activeIdx].settings;
+  imageList.forEach((entry, i) => {
+    if (i !== activeIdx) {
+      entry.settings = {
+        invert: base.invert,
+        chLevels: { R: { ...base.chLevels.R }, G: { ...base.chLevels.G }, B: { ...base.chLevels.B } },
+        globalLevels: { ...base.globalLevels },
+      };
+    }
+  });
+  const bsEl = document.getElementById('batch-status');
+  bsEl.textContent = 'Settings applied to all images';
+  setTimeout(() => { bsEl.textContent = `${imageList.length} images loaded`; }, 2000);
+});
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.tab === activeTab) return;
+    // Save current state
+    if (activeTab === 'rgb') {
+      Object.assign(rgbGlobalLevels, readGlobalLevels());
+      rgbRotation = rotation;
+    } else if (activeIdx >= 0) {
+      imageList[activeIdx].settings = readSingleSettings();
+    }
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('tab-rgb').style.display = activeTab === 'rgb' ? '' : 'none';
+    document.getElementById('tab-single').style.display = activeTab === 'single' ? '' : 'none';
+    // Restore state for new tab
+    if (activeTab === 'rgb') {
+      applyGlobalLevelsToSliders(rgbGlobalLevels);
+      rotation = rgbRotation;
+      rotDeg.textContent = rotation + '°';
+    } else {
+      const s = (activeIdx >= 0) ? imageList[activeIdx].settings : null;
+      applyGlobalLevelsToSliders(s ? s.globalLevels : { black: 0, white: 255, gamma: 1.0 });
+      rotation = s ? (s.rotation ?? 0) : 0;
+      rotDeg.textContent = rotation + '°';
+    }
+    deactivatePicker();
+    resultImageData = null;
+    zoom = 1.0; panX = 0; panY = 0;
+    placeholder.style.display = '';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    zoomLabel.style.display = 'none';
+    saveBtn.classList.remove('enabled');
+    statusEl.textContent = '';
+    renderThumbStrip();
+    updateNav();
+  
+    updateGenBtn();
+  });
+});
+
+// ── Sliders ────────────────────────────────────────────────────────────────
+function setupSlider(id, valId, fmt) {
+  const sl = document.getElementById(id);
+  const vl = document.getElementById(valId);
+  const min = parseFloat(sl.min), max = parseFloat(sl.max);
+  sl.addEventListener('input', () => {
+    vl.value = fmt === 'float' ? parseFloat(sl.value).toFixed(2) : Math.round(sl.value);
+    scheduleUpdate();
+  });
+  function commitVal() {
+    let v = parseFloat(vl.value);
+    if (isNaN(v)) v = parseFloat(sl.value);
+    v = Math.max(min, Math.min(max, v));
+    if (fmt === 'int') v = Math.round(v);
+    vl.value = fmt === 'float' ? v.toFixed(2) : v;
+    sl.value = v;
+    scheduleUpdate();
+  }
+  vl.addEventListener('keydown', e => { if (e.key === 'Enter') { commitVal(); vl.blur(); } });
+  vl.addEventListener('blur', commitVal);
+}
+setupSlider('sl-black', 'val-black', 'int');
+setupSlider('sl-white', 'val-white', 'int');
+setupSlider('sl-gamma', 'val-gamma', 'float');
+
+function resetSlider(id, valId, def, fmt) {
+  document.getElementById(id).value = def;
+  document.getElementById(valId).value = fmt === 'float' ? def.toFixed(2) : def;
+  scheduleUpdate();
+}
+
+document.getElementById('invert-cb').addEventListener('change', scheduleUpdate);
+document.getElementById('s-invert-cb').addEventListener('change', scheduleUpdate);
+
+// ── Rotation ───────────────────────────────────────────────────────────────
+document.getElementById('rot-cw').addEventListener('click', () => {
+  rotation = (rotation + 90) % 360;
+  rotDeg.textContent = rotation + '°';
+  if (resultImageData) renderPreview();
+});
+document.getElementById('rot-ccw').addEventListener('click', () => {
+  rotation = (rotation - 90 + 360) % 360;
+  rotDeg.textContent = rotation + '°';
+  if (resultImageData) renderPreview();
+});
+
+// ── Picker ─────────────────────────────────────────────────────────────────
+const PICKER_HINTS = {
+  black: '→ Click the darkest shadow',
+  gray:  '→ Click a neutral gray area',
+  white: '→ Click the brightest highlight',
+};
+
+document.querySelectorAll('.picker-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.tab !== activeTab || !resultImageData) return;
+    const mode = btn.dataset.mode;
+    if (pickerMode === mode) { deactivatePicker(); return; }
+    pickerMode = mode;
+    canvas.style.cursor = 'crosshair';
+    document.getElementById(activeTab + '-picker-hint').textContent = PICKER_HINTS[mode];
+    document.querySelectorAll(`.picker-btn[data-tab="${activeTab}"]`).forEach(b =>
+      b.classList.toggle('active', b.dataset.mode === mode));
+  });
+});
+
+document.getElementById('rgb-reset-color-btn').addEventListener('click', () => {
+  for (const ch of 'RGB') chLevels[ch] = { black: 0, white: 255, gamma: 1.0 };
+  if (resultImageData) scheduleUpdate();
+});
+document.getElementById('single-reset-color-btn').addEventListener('click', () => {
+  for (const ch of 'RGB') singleChLevels[ch] = { black: 0, white: 255, gamma: 1.0 };
+  if (resultImageData) scheduleUpdate();
+});
+
+function deactivatePicker() {
+  pickerMode = null;
+  canvas.style.cursor = '';
+  document.getElementById('rgb-picker-hint').textContent = '';
+  document.getElementById('single-picker-hint').textContent = '';
+  document.querySelectorAll('.picker-btn').forEach(b => b.classList.remove('active'));
+}
+
+function applyPick(mode, vals, levels) {
+  if (mode === 'black') {
+    for (const ch of 'RGB')
+      levels[ch].black = Math.max(0, Math.min(vals[ch], levels[ch].white - 1));
+  } else if (mode === 'white') {
+    for (const ch of 'RGB')
+      levels[ch].white = Math.max(levels[ch].black + 1, Math.min(vals[ch], 255));
+  } else if (mode === 'gray') {
+    const norm = {};
+    for (const ch of 'RGB') {
+      const { black, white } = levels[ch];
+      norm[ch] = Math.max((vals[ch] - black) / Math.max(white - black, 1), 1e-6);
+    }
+    const geoMean = Math.max(Math.pow(norm.R * norm.G * norm.B, 1/3), 1e-6);
+    for (const ch of 'RGB') {
+      try { levels[ch].gamma = Math.max(0.1, Math.min(Math.log(norm[ch]) / Math.log(geoMean), 4.0)); } catch (e) { console.warn('Gray picker gamma calc failed:', e); }
+    }
+  }
+}
+
+// ── Image processing ───────────────────────────────────────────────────────
+function applyLevels(src, black, white, gamma) {
+  const out = new Uint8ClampedArray(src.length);
+  const span = Math.max(white - black, 1);
+  const g = 1.0 / Math.max(gamma, 0.01);
+  for (let i = 0; i < src.length; i++) {
+    let v = Math.max(0, Math.min((src[i] - black) / span, 1));
+    out[i] = Math.round(Math.pow(v, g) * 255);
+  }
+  return out;
+}
+
+function applyGlobalLevels(rv, gv, bv) {
+  const gb = parseFloat(document.getElementById('sl-black').value);
+  const gw = parseFloat(document.getElementById('sl-white').value);
+  const gg = parseFloat(document.getElementById('sl-gamma').value);
+  if (gb === 0 && gw === 255 && gg === 1.0) return [rv, gv, bv];
+  const span = Math.max(gw - gb, 1), gam = 1.0 / Math.max(gg, 0.01);
+  function adj(v) { return Math.round(Math.pow(Math.max(0, Math.min((v - gb) / span, 1)), gam) * 255); }
+  return [adj(rv), adj(gv), adj(bv)];
+}
+
+// RGB tab build — useProxy=true for fast preview, false for full-res export
+function buildResult(useProxy = false) {
+  const r = images.R, g = images.G, b = images.B;
+  if (!r || !g || !b) return null;
+  const w = useProxy ? r.pw : r.width;
+  const h = useProxy ? r.ph : r.height;
+  const gw = useProxy ? g.pw : g.width, gh = useProxy ? g.ph : g.height;
+  const bw = useProxy ? b.pw : b.width, bh = useProxy ? b.ph : b.height;
+  if (gw !== w || gh !== h || bw !== w || bh !== h) {
+    if (!useProxy) statusEl.textContent = `Size mismatch — R: ${r.width}×${r.height}  G: ${g.width}×${g.height}  B: ${b.width}×${b.height}`;
+    return null;
+  }
+  const inv = document.getElementById('invert-cb').checked;
+  const channels = {};
+  for (const ch of 'RGB') {
+    let src = (useProxy ? images[ch].proxy : images[ch].data).slice();
+    if (inv) { for (let i = 0; i < src.length; i++) src[i] = 255 - src[i]; }
+    channels[ch] = applyLevels(src, chLevels[ch].black, chLevels[ch].white, chLevels[ch].gamma);
+  }
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    const [rv, gv, bv] = applyGlobalLevels(channels.R[i], channels.G[i], channels.B[i]);
+    out[p] = rv; out[p+1] = gv; out[p+2] = bv; out[p+3] = 255;
+  }
+  return new ImageData(out, w, h);
+}
+
+// Single tab build — works on any { rgba, width, height } with any settings object
+function buildSingleResultWith(img, settings, globalLevels) {
+  const { rgba, width, height } = img;
+  const inv = settings.invert;
+  const lvs = settings.chLevels;
+  const gl = globalLevels;
+
+  const ch = {};
+  for (const k of 'RGB') {
+    const lv = lvs[k];
+    ch[k] = { black: lv.black, span: Math.max(lv.white - lv.black, 1), gam: 1.0 / Math.max(lv.gamma, 0.01) };
+  }
+  const gb = gl.black, gw = gl.white, gg = gl.gamma;
+  const gSpan = Math.max(gw - gb, 1), gGam = 1.0 / Math.max(gg, 0.01);
+  const applyGlobal = gb !== 0 || gw !== 255 || gg !== 1.0;
+
+  const n = width * height;
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    let r = rgba[p], g = rgba[p+1], b = rgba[p+2];
+    if (inv) { r = 255-r; g = 255-g; b = 255-b; }
+    r = Math.round(Math.pow(Math.max(0, Math.min((r - ch.R.black)/ch.R.span, 1)), ch.R.gam) * 255);
+    g = Math.round(Math.pow(Math.max(0, Math.min((g - ch.G.black)/ch.G.span, 1)), ch.G.gam) * 255);
+    b = Math.round(Math.pow(Math.max(0, Math.min((b - ch.B.black)/ch.B.span, 1)), ch.B.gam) * 255);
+    if (applyGlobal) {
+      r = Math.round(Math.pow(Math.max(0, Math.min((r-gb)/gSpan, 1)), gGam) * 255);
+      g = Math.round(Math.pow(Math.max(0, Math.min((g-gb)/gSpan, 1)), gGam) * 255);
+      b = Math.round(Math.pow(Math.max(0, Math.min((b-gb)/gSpan, 1)), gGam) * 255);
+    }
+    out[p] = r; out[p+1] = g; out[p+2] = b; out[p+3] = 255;
+  }
+  return new ImageData(out, width, height);
+}
+
+function buildSingleResult() {
+  if (!singleImg) return null;
+  const settings = readSingleSettings();
+  return buildSingleResultWith(singleImg, settings, settings.globalLevels);
+}
+
+// ── Generate ───────────────────────────────────────────────────────────────
+async function generate() {
+  if (activeTab === 'rgb') {
+    showLoading('Combining…');
+    await tick();
+    resultImageData = buildResult(true);
+    hideLoading();
+  } else {
+    resultImageData = buildSingleResult();
+  }
+  if (!resultImageData) return;
+  zoom = 1.0; panX = 0; panY = 0;
+  placeholder.style.display = 'none';
+  renderPreview();
+  drawHistogram();
+  statusEl.textContent = `${resultImageData.width} × ${resultImageData.height} px`;
+  saveBtn.classList.add('enabled');
+}
+
+genBtn.addEventListener('click', generate);
+
+// ── Histogram overlay ──────────────────────────────────────────────────────
+function drawHistogram() {
+  if (!resultImageData) { histCanvas.style.display = 'none'; return; }
+
+  const W = histCanvas.width, H = histCanvas.height;
+  const data = resultImageData.data;
+  const len  = data.length;
+
+  // accumulate per-channel counts
+  const rBins = new Uint32Array(256);
+  const gBins = new Uint32Array(256);
+  const bBins = new Uint32Array(256);
+  for (let i = 0; i < len; i += 4) {
+    rBins[data[i]]++;
+    gBins[data[i + 1]]++;
+    bBins[data[i + 2]]++;
+  }
+
+  // find peak (skip bins 0 and 255 to avoid clipping spikes dominating scale)
+  let peak = 1;
+  for (let b = 1; b < 255; b++) {
+    if (rBins[b] > peak) peak = rBins[b];
+    if (gBins[b] > peak) peak = gBins[b];
+    if (bBins[b] > peak) peak = bBins[b];
+  }
+
+  histCtx.clearRect(0, 0, W, H);
+
+  // semi-transparent background
+  histCtx.fillStyle = 'rgba(0,0,0,0.55)';
+  histCtx.beginPath();
+  histCtx.roundRect(0, 0, W, H, 4);
+  histCtx.fill();
+
+  const channels = [
+    { bins: rBins, color: 'rgba(255,80,80,0.65)' },
+    { bins: gBins, color: 'rgba(80,200,80,0.65)' },
+    { bins: bBins, color: 'rgba(80,140,255,0.65)' },
+  ];
+
+  for (const { bins, color } of channels) {
+    histCtx.beginPath();
+    histCtx.moveTo(0, H);
+    for (let b = 0; b < 256; b++) {
+      const x = (b / 255) * W;
+      const y = H - Math.min(bins[b] / peak, 1) * (H - 2);
+      histCtx.lineTo(x, y);
+    }
+    histCtx.lineTo(W, H);
+    histCtx.closePath();
+    histCtx.fillStyle = color;
+    histCtx.fill();
+  }
+
+  histCanvas.style.display = 'block';
+}
+
+// ── Preview rendering ──────────────────────────────────────────────────────
+function getRotatedCanvas(imgData, rot = rotation) {
+  const sw = imgData.width, sh = imgData.height;
+  const tmp = document.createElement('canvas');
+  if (rot === 0 || rot === 180) { tmp.width = sw; tmp.height = sh; }
+  else { tmp.width = sh; tmp.height = sw; }
+  const tc = tmp.getContext('2d');
+  const srcC = document.createElement('canvas');
+  srcC.width = sw; srcC.height = sh;
+  srcC.getContext('2d').putImageData(imgData, 0, 0);
+  tc.save();
+  if      (rot === 90)  { tc.translate(sh, 0);  tc.rotate(Math.PI / 2); }
+  else if (rot === 180) { tc.translate(sw, sh); tc.rotate(Math.PI); }
+  else if (rot === 270) { tc.translate(0, sw);  tc.rotate(-Math.PI / 2); }
+  tc.drawImage(srcC, 0, 0);
+  tc.restore();
+  return tmp;
+}
+
+function renderPreview() {
+  if (!resultImageData) return;
+  const wrap = document.getElementById('preview-wrap');
+  const cw = wrap.clientWidth || 800, ch = wrap.clientHeight || 600;
+  canvas.width = cw; canvas.height = ch;
+  const rotCanvas = getRotatedCanvas(resultImageData);
+  const iw = rotCanvas.width, ih = rotCanvas.height;
+  fitScale = Math.min(cw / iw, ch / ih);
+  dispScale = fitScale * zoom;
+  const dw = iw * dispScale, dh = ih * dispScale;
+  const maxPx = Math.max(0, (dw - cw) / 2 + 20);
+  const maxPy = Math.max(0, (dh - ch) / 2 + 20);
+  panX = Math.max(-maxPx, Math.min(panX, maxPx));
+  panY = Math.max(-maxPy, Math.min(panY, maxPy));
+  dispOx = (cw - dw) / 2 + panX;
+  dispOy = (ch - dh) / 2 + panY;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(rotCanvas, dispOx, dispOy, dw, dh);
+  if (zoom > 1.01) {
+    zoomLabel.textContent = `${zoom.toFixed(1)}×  (double-click to fit)`;
+    zoomLabel.style.display = 'block';
+  } else { zoomLabel.style.display = 'none'; }
+}
+
+new ResizeObserver(() => { if (resultImageData) renderPreview(); })
+  .observe(document.getElementById('preview-wrap'));
+
+// ── Zoom / Pan ─────────────────────────────────────────────────────────────
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!resultImageData) return;
+  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  const newZoom = Math.max(1.0, Math.min(zoom * factor, 30));
+  if (newZoom === zoom) return;
+  const rect = canvas.getBoundingClientRect();
+  const ex = e.clientX - rect.left, ey = e.clientY - rect.top;
+  const imgCx = (ex - dispOx) / dispScale, imgCy = (ey - dispOy) / dispScale;
+  zoom = newZoom;
+  const nds = fitScale * zoom;
+  const rotCanvas = getRotatedCanvas(resultImageData);
+  panX = (ex - imgCx * nds) - (canvas.width  - rotCanvas.width  * nds) / 2;
+  panY = (ey - imgCy * nds) - (canvas.height - rotCanvas.height * nds) / 2;
+  renderPreview();
+}, { passive: false });
+
+canvas.addEventListener('dblclick', () => {
+  if (!resultImageData) return;
+  zoom = 1.0; panX = 0; panY = 0; renderPreview();
+});
+
+canvas.addEventListener('mousedown', e => {
+  if (!resultImageData) return;
+  if (pickerMode) {
+    const ix = (e.offsetX - dispOx) / dispScale;
+    const iy = (e.offsetY - dispOy) / dispScale;
+    const rotCanvas = getRotatedCanvas(resultImageData);
+    if (ix < 0 || iy < 0 || ix >= rotCanvas.width || iy >= rotCanvas.height) return;
+    const { x, y } = rotateBack(Math.round(ix), Math.round(iy));
+    const vals = {};
+    if (activeTab === 'rgb') {
+      const inv = document.getElementById('invert-cb').checked;
+      for (const ch of 'RGB') {
+        let v = images[ch].data[y * images[ch].width + x] ?? 0;
+        if (inv) v = 255 - v;
+        vals[ch] = v;
+      }
+      applyPick(pickerMode, vals, chLevels);
+    } else {
+      const inv = document.getElementById('s-invert-cb').checked;
+      const p = (y * singleImg.width + x) * 4;
+      ['R','G','B'].forEach((ch, i) => { vals[ch] = inv ? 255 - singleImg.rgba[p+i] : singleImg.rgba[p+i]; });
+      applyPick(pickerMode, vals, singleChLevels);
+    }
+    deactivatePicker();
+    scheduleUpdate();
+  } else if (zoom > 1.0) {
+    dragStart = { x: e.offsetX, y: e.offsetY, px: panX, py: panY };
+    canvas.style.cursor = 'grabbing';
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (dragStart && !pickerMode) {
+    panX = dragStart.px + (e.offsetX - dragStart.x);
+    panY = dragStart.py + (e.offsetY - dragStart.y);
+    renderPreview();
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  dragStart = null;
+  if (!pickerMode) canvas.style.cursor = '';
+});
+
+function rotateBack(x, y) {
+  const iw = activeTab === 'rgb' ? images.R.width  : singleImg.width;
+  const ih = activeTab === 'rgb' ? images.R.height : singleImg.height;
+  let ox, oy;
+  if      (rotation === 0)   { ox = x;          oy = y;          }
+  else if (rotation === 90)  { ox = y;           oy = ih - 1 - x; }
+  else if (rotation === 180) { ox = iw - 1 - x;  oy = ih - 1 - y; }
+  else if (rotation === 270) { ox = iw - 1 - y;  oy = x;          }
+  else                       { ox = x;           oy = y;          }
+  return { x: Math.max(0, Math.min(iw-1, ox)), y: Math.max(0, Math.min(ih-1, oy)) };
+}
+
+// ── onChange / scheduleUpdate ──────────────────────────────────────────────
+function updateGenBtn() {
+  const ready = activeTab === 'rgb'
+    ? !!(images.R && images.G && images.B)
+    : !!singleImg;
+  genBtn.classList.toggle('enabled', ready);
+}
+
+function onChange() { updateGenBtn(); if (resultImageData) scheduleUpdate(); }
+
+function scheduleUpdate() {
+  const ready = activeTab === 'rgb' ? !!(images.R && images.G && images.B) : !!singleImg;
+  if (!ready) return;
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(generate, 200);
+}
+
+// ── Keyboard navigation ────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('changelog-modal').classList.remove('open');
+    document.getElementById('save-modal').classList.remove('open');
+  }
+  if (activeTab === 'single' && imageList.length > 1 && !e.target.matches('input, textarea')) {
+    if (e.key === 'ArrowLeft'  && activeIdx > 0)                  selectImage(activeIdx - 1);
+    if (e.key === 'ArrowRight' && activeIdx < imageList.length-1) selectImage(activeIdx + 1);
+  }
+});
+
+// ── Export helpers ─────────────────────────────────────────────────────────
+function canvasToBlob(rotCanvas, fmt, quality) {
+  return new Promise(resolve => {
+    if (fmt === 'tiff') {
+      const w = rotCanvas.width, h = rotCanvas.height;
+      const raw = rotCanvas.getContext('2d').getImageData(0, 0, w, h);
+      resolve(new Blob([UTIF.encodeImage(raw.data, w, h)], { type: 'image/tiff' }));
+    } else {
+      const mime = fmt === 'jpg' ? 'image/jpeg' : 'image/png';
+      rotCanvas.toBlob(resolve, mime, fmt === 'jpg' ? quality : undefined);
+    }
+  });
+}
+
+// ── Save modal ─────────────────────────────────────────────────────────────
+const saveModal = document.getElementById('save-modal');
+let saveFormat = 'jpg';
+
+function defaultFilename() {
+  const d = new Date(), pad = n => String(n).padStart(2,'0');
+  return `result_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
+function defaultZipName() {
+  const d = new Date(), pad = n => String(n).padStart(2,'0');
+  return `album_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
+function updateExportZipBtn() {
+  const btn = document.getElementById('export-zip-btn');
+  const hasBatch = activeTab === 'single' && imageList.length > 0;
+  btn.classList.toggle('enabled', hasBatch);
+  btn.textContent = hasBatch
+    ? `Export All as ZIP (${imageList.length} images)`
+    : 'Export All as ZIP';
+}
+
+saveBtn.addEventListener('click', () => {
+  if (!resultImageData) return;
+  document.getElementById('save-filename').value = defaultFilename();
+  updateExportZipBtn();
+  saveModal.classList.add('open');
+});
+
+document.getElementById('save-modal-close').addEventListener('click', () => saveModal.classList.remove('open'));
+saveModal.addEventListener('click', e => { if (e.target === saveModal) saveModal.classList.remove('open'); });
+
+document.querySelectorAll('.fmt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    saveFormat = btn.dataset.fmt;
+    document.querySelectorAll('.fmt-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('quality-field').style.display = saveFormat === 'jpg' ? '' : 'none';
+  });
+});
+
+const saveQuality = document.getElementById('save-quality');
+const saveQualityVal = document.getElementById('save-quality-val');
+saveQuality.addEventListener('input', () => { saveQualityVal.textContent = saveQuality.value; });
+
+document.getElementById('save-do-btn').addEventListener('click', async () => {
+  saveModal.classList.remove('open');
+  const name = document.getElementById('save-filename').value.trim() || defaultFilename();
+  const fmt = saveFormat;
+  const quality = parseInt(saveQuality.value) / 100;
+  if (activeTab === 'rgb') {
+    showLoading('Processing full resolution…');
+    await tick();
+    const exportData = buildResult(false);
+    hideLoading();
+    if (!exportData) return;
+    const rotCanvas = getRotatedCanvas(exportData);
+    const blob = await canvasToBlob(rotCanvas, fmt, quality);
+    const ext = fmt === 'tiff' ? 'tiff' : fmt;
+    triggerDownload(URL.createObjectURL(blob), name + '.' + ext);
+  } else if (activeTab === 'single' && activeIdx >= 0) {
+    imageList[activeIdx].settings = readSingleSettings();
+    const entry = imageList[activeIdx];
+    showLoading('Processing full resolution…');
+    await tick();
+    const rot = rotation;
+    await new Promise(resolve => {
+      readFileAsRGBA(entry.file, async (rgba, w, h) => {
+        const fullImg = { rgba: new Uint8ClampedArray(rgba.buffer || rgba), width: w, height: h };
+        const exportData = buildSingleResultWith(fullImg, entry.settings, entry.settings.globalLevels);
+        hideLoading();
+        if (!exportData) { resolve(); return; }
+        const rotCanvas = getRotatedCanvas(exportData, rot);
+        const blob = await canvasToBlob(rotCanvas, fmt, quality);
+        const ext = fmt === 'tiff' ? 'tiff' : fmt;
+        triggerDownload(URL.createObjectURL(blob), name + '.' + ext);
+        resolve();
+      });
+    });
+  } else {
+    // Fallback: export whatever is currently rendered (proxy-res)
+    if (!resultImageData) return;
+    const rotCanvas = getRotatedCanvas(resultImageData);
+    const blob = await canvasToBlob(rotCanvas, fmt, quality);
+    const ext = fmt === 'tiff' ? 'tiff' : fmt;
+    triggerDownload(URL.createObjectURL(blob), name + '.' + ext);
+  }
+});
+
+document.getElementById('export-zip-btn').addEventListener('click', async () => {
+  if (!document.getElementById('export-zip-btn').classList.contains('enabled')) return;
+  if (activeIdx >= 0) imageList[activeIdx].settings = readSingleSettings();
+  saveModal.classList.remove('open');
+  await runBatchExportZip();
+});
+
+async function runBatchExportZip() {
+  if (typeof JSZip === 'undefined') { statusEl.textContent = 'JSZip not loaded'; return; }
+  const fmt = saveFormat;
+  const quality = parseInt(saveQuality.value) / 100;
+  const zip = new JSZip();
+
+  for (let i = 0; i < imageList.length; i++) {
+    statusEl.textContent = `Processing ${i + 1} / ${imageList.length}…`;
+    const entry = imageList[i];
+    const blob = await new Promise(resolve => {
+      readFileAsRGBA(entry.file, async (rgba, w, h) => {
+        const fullImg = { rgba: new Uint8ClampedArray(rgba.buffer || rgba), width: w, height: h };
+        const imgData = buildSingleResultWith(fullImg, entry.settings, entry.settings.globalLevels);
+        if (!imgData) { resolve(null); return; }
+        const rotCanvas = getRotatedCanvas(imgData, entry.settings.rotation ?? 0);
+        resolve(await canvasToBlob(rotCanvas, fmt, quality));
+      });
+    });
+    if (!blob) continue;
+    const ext = fmt === 'tiff' ? 'tiff' : fmt;
+    zip.file(entry.file.name.replace(/\.[^.]+$/, '') + '.' + ext, blob);
+  }
+
+  statusEl.textContent = 'Creating ZIP…';
+  const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  triggerDownload(URL.createObjectURL(zipBlob), defaultZipName() + '.zip');
+  statusEl.textContent = `Exported ${imageList.length} images`;
+  setTimeout(() => { statusEl.textContent = ''; }, 3000);
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// ── Changelog modal ────────────────────────────────────────────────────────
+const changelogModal = document.getElementById('changelog-modal');
+document.getElementById('changelog-btn').addEventListener('click', () => changelogModal.classList.add('open'));
+document.getElementById('changelog-close').addEventListener('click', () => changelogModal.classList.remove('open'));
+changelogModal.addEventListener('click', e => { if (e.target === changelogModal) changelogModal.classList.remove('open'); });
+</script>
+</body>
+</html>
